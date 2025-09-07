@@ -381,7 +381,7 @@ bool ObstacleDetector<PointT>::compareBoxes(const Box &a, const Box &b,
   const float dis =
       sqrt((a.position[0] - b.position[0]) * (a.position[0] - b.position[0]) +
            (a.position[1] - b.position[1]) * (a.position[1] - b.position[1]) +
-           (a.position[2] - b.position[2]) * (a.position[2] - b.position[2]));
+           (a.position[2] - b.position[2]) * (a.position[2] - b.position[2])); // box a和box b中心点的距离
 
   const float a_max_dim =
       std::max(a.dimension[0], std::max(a.dimension[1], a.dimension[2]));

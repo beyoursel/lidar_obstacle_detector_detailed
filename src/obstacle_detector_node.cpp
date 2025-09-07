@@ -41,7 +41,7 @@ class ObstacleDetectorNode {
  private:
   size_t obstacle_id_;
   std::string bbox_target_frame_, bbox_source_frame_;
-  std::vector<Box> prev_boxes_, curr_boxes_;
+  std::vector<Box> prev_boxes_, curr_boxes_; // save previous boxes and current boxes
   std::shared_ptr<ObstacleDetector<pcl::PointXYZ>> obstacle_detector;
 
   ros::NodeHandle nh;
@@ -78,7 +78,7 @@ class ObstacleDetectorNode {
 // Dynamic parameter server callback function
 void dynamicParamCallback(
     const lidar_obstacle_detector::obstacle_detectorConfig &config,
-    uint32_t level) {
+    uint32_t level) { // 接受rqt_reconfigure动态传入的参数
   // Pointcloud Filtering Parameters
   USE_PCA_BOX = config.use_pca_box;
   USE_TRACKING = config.use_tracking;
@@ -96,15 +96,15 @@ void dynamicParamCallback(
 }
 
 ObstacleDetectorNode::ObstacleDetectorNode() : tf2_listener(tf2_buffer) {
-  ros::NodeHandle private_nh("~");
+  ros::NodeHandle private_nh("~"); // 表示私有命名空间下
 
   std::string lidar_points_topic;
   std::string cloud_ground_topic;
   std::string cloud_clusters_topic;
   std::string jsk_bboxes_topic;
   std::string autoware_objects_topic;
-
-  ROS_ASSERT(private_nh.getParam("lidar_points_topic", lidar_points_topic));
+  // ROS_ASSERT确保参数一定要存在，否则节点不能正常运行
+  ROS_ASSERT(private_nh.getParam("lidar_points_topic", lidar_points_topic)); // 从私有命名空间下读取参数
   ROS_ASSERT(private_nh.getParam("cloud_ground_topic", cloud_ground_topic));
   ROS_ASSERT(private_nh.getParam("cloud_clusters_topic", cloud_clusters_topic));
   ROS_ASSERT(private_nh.getParam("jsk_bboxes_topic", jsk_bboxes_topic));
@@ -113,7 +113,7 @@ ObstacleDetectorNode::ObstacleDetectorNode() : tf2_listener(tf2_buffer) {
   ROS_ASSERT(private_nh.getParam("bbox_target_frame", bbox_target_frame_));
 
   sub_lidar_points = nh.subscribe(
-      lidar_points_topic, 1, &ObstacleDetectorNode::lidarPointsCallback, this);
+      lidar_points_topic, 1, &ObstacleDetectorNode::lidarPointsCallback, this); // 订阅激光点云数据，执行相关算法
   pub_cloud_ground =
       nh.advertise<sensor_msgs::PointCloud2>(cloud_ground_topic, 1);
   pub_cloud_clusters =
@@ -124,11 +124,11 @@ ObstacleDetectorNode::ObstacleDetectorNode() : tf2_listener(tf2_buffer) {
       autoware_objects_topic, 1);
 
   // Dynamic Parameter Server & Function
-  f = boost::bind(&dynamicParamCallback, _1, _2);
-  server.setCallback(f);
+  f = boost::bind(&dynamicParamCallback, _1, _2); // 若参数发生变化，将会调用回调函数
+  server.setCallback(f); // 注册回调函数
 
   // Create point processor
-  obstacle_detector = std::make_shared<ObstacleDetector<pcl::PointXYZ>>();
+  obstacle_detector = std::make_shared<ObstacleDetector<pcl::PointXYZ>>(); // 创建detector
   obstacle_id_ = 0;
 }
 
@@ -138,11 +138,11 @@ void ObstacleDetectorNode::lidarPointsCallback(
   // Time the whole process
   const auto start_time = std::chrono::steady_clock::now();
   const auto pointcloud_header = lidar_points->header;
-  bbox_source_frame_ = lidar_points->header.frame_id;
+  bbox_source_frame_ = lidar_points->header.frame_id; // 保存frame_id
 
   pcl::PointCloud<pcl::PointXYZ>::Ptr raw_cloud(
       new pcl::PointCloud<pcl::PointXYZ>);
-  pcl::fromROSMsg(*lidar_points, *raw_cloud);
+  pcl::fromROSMsg(*lidar_points, *raw_cloud); // 获取点云数据
 
   // Downsampleing, ROI, and removing the car roof
   auto filtered_cloud = obstacle_detector->filterCloud(
@@ -158,7 +158,7 @@ void ObstacleDetectorNode::lidarPointsCallback(
                                     CLUSTER_MIN_SIZE, CLUSTER_MAX_SIZE);
 
   // Publish ground cloud and obstacle cloud
-  publishClouds(std::move(segmented_clouds), pointcloud_header);
+  publishClouds(std::move(segmented_clouds), pointcloud_header); // 这里std::move()创建了左值引用
   // Publish Obstacles
   publishDetectedObjects(std::move(cloud_clusters), pointcloud_header);
 
